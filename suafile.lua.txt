@@ -1,0 +1,297 @@
+local Players = game:GetService("Players");
+local LocalPlayer = Players.LocalPlayer;
+local RunService = game:GetService("RunService");
+local VirtualUser = game:GetService("VirtualUser");
+local TweenService = game:GetService("TweenService");
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui");
+ScreenGui.Parent = game.CoreGui;
+ScreenGui.ResetOnSpawn = false;
+
+local ToggleButton = Instance.new("ImageButton")
+ToggleButton.Size = UDim2.new(0, 40, 0, 40)
+ToggleButton.Position = UDim2.new(1, -50, 0, 10)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+ToggleButton.Image = "rbxassetid://124338845724473"
+ToggleButton.Parent = ScreenGui
+ToggleButton.BorderSizePixel = 0
+Instance.new("UICorner", ToggleButton).CornerRadius = UDim.new(1, 0)
+
+local MainFrame = Instance.new("Frame");
+MainFrame.Size = UDim2.new(0, 130, 0, 310); -- tăng chiều cao để thêm nút
+MainFrame.Position = UDim2.new(1, 150, 0.3, 0);
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20);
+MainFrame.Visible = false;
+MainFrame.Active = true;
+MainFrame.Draggable = true;
+MainFrame.Parent = ScreenGui;
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 8);
+
+local Title = Instance.new("TextLabel");
+Title.Parent = MainFrame;
+Title.Size = UDim2.new(1, 0, 0, 20);
+Title.BackgroundTransparency = 1;
+Title.Text = "PEPPA HUB";
+Title.Font = Enum.Font.GothamBold;
+Title.TextSize = 16;
+Title.TextColor3 = Color3.fromRGB(0, 255, 127);
+
+--== Nút tính năng
+local function makeButton(name,posY,text)
+	local btn = Instance.new("TextButton");
+	btn.Size = UDim2.new(0, 110, 0, 30);
+	btn.Position = UDim2.new(0, 10, 0, posY);
+	btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40);
+	btn.Text = text.." OFF";
+	btn.TextSize = 12;
+	btn.Font = Enum.Font.Gotham;
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255);
+	btn.Parent = MainFrame;
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 5);
+	return btn;
+end
+
+local AutoClick = makeButton("AutoClick",25,"Click:");
+local SpinButton = makeButton("Spin",60,"Xoay:");
+local SpeedButton = makeButton("Speed",95,"Tăng tốc:");
+local HealthButton = makeButton("Health",130,"Thanh máu:");
+local HitBoxButton = makeButton("HitBox",165,"HitBox:");
+local AutoAttackButton = makeButton("AutoAttack",200,"Auto Attack:");
+local AutoBandageButton = makeButton("AutoBandage",235,"Auto Băng Gạc:"); -- thêm nút
+
+--== Biến
+local autoClick = false;
+local spinActive = false;
+local speedBoost = false;
+local healthVisible = false;
+local hitBoxActive = false;
+local autoAttack = false;
+local autoBandage = false;
+
+local spinSpeed = 2500;
+local attackDelay = 0.08;
+local normalSpeed = 16;
+local boostedSpeed = 32;
+local hitBoxSize = Vector3.new(7,7,7); -- mặc định
+local bandageName = "băng gạc" -- tên item băng gạc chính xác
+
+--== AutoClick
+AutoClick.MouseButton1Click:Connect(function()
+	autoClick = not autoClick;
+	AutoClick.Text = "Click: " .. ((autoClick and "ON") or "OFF");
+end);
+task.spawn(function()
+	while true do
+		if autoClick then
+			VirtualUser:ClickButton1(Vector2.new());
+		end
+		task.wait(attackDelay);
+	end
+end);
+
+--== Spin
+SpinButton.MouseButton1Click:Connect(function()
+	spinActive = not spinActive;
+	SpinButton.Text = "Xoay: " .. ((spinActive and "ON") or "OFF");
+end);
+RunService.RenderStepped:Connect(function(dt)
+	if (spinActive and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")) then
+		LocalPlayer.Character.HumanoidRootPart.CFrame *= CFrame.Angles(0, math.rad(spinSpeed * dt), 0)
+	end
+end);
+
+--== Speed
+SpeedButton.MouseButton1Click:Connect(function()
+	speedBoost = not speedBoost;
+	SpeedButton.Text = "Tăng tốc: " .. ((speedBoost and "ON") or "OFF");
+	local humanoid = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid");
+	if humanoid then
+		humanoid.WalkSpeed = (speedBoost and boostedSpeed) or normalSpeed;
+	end
+end);
+LocalPlayer.CharacterAdded:Connect(function(char)
+	char:WaitForChild("Humanoid").WalkSpeed = (speedBoost and boostedSpeed) or normalSpeed;
+end);
+
+--== HealthBar
+local function addHealthBar(char)
+	if not healthVisible then return end
+	local head = char:FindFirstChild("Head");
+	local hum = char:FindFirstChild("Humanoid");
+	if (not head or not hum) then return end
+	if head:FindFirstChild("HealthDisplay") then return end
+	local Billboard = Instance.new("BillboardGui");
+	Billboard.Name = "HealthDisplay";
+	Billboard.Size = UDim2.new(4, 0, 1, 0);
+	Billboard.StudsOffset = Vector3.new(0, 3, 0);
+	Billboard.AlwaysOnTop = true;
+	Billboard.Adornee = head;
+	Billboard.Parent = head;
+	local barBack = Instance.new("Frame");
+	barBack.Size = UDim2.new(1, 0, 0.4, 0);
+	barBack.Position = UDim2.new(0, 0, 0.3, 0);
+	barBack.BackgroundColor3 = Color3.fromRGB(50, 50, 50);
+	barBack.BorderSizePixel = 0;
+	barBack.Parent = Billboard;
+	local bar = Instance.new("Frame");
+	bar.Name = "Bar";
+	bar.Size = UDim2.new(1, 0, 1, 0);
+	bar.BackgroundColor3 = Color3.fromRGB(0, 255, 0);
+	bar.BorderSizePixel = 0;
+	bar.Parent = barBack;
+	local hpText = Instance.new("TextLabel");
+	hpText.Size = UDim2.new(1, 0, 1, 0);
+	hpText.BackgroundTransparency = 1;
+	hpText.Text = math.floor(hum.Health) .. " / " .. math.floor(hum.MaxHealth);
+	hpText.Font = Enum.Font.GothamBold;
+	hpText.TextScaled = true;
+	hpText.TextColor3 = Color3.fromRGB(255, 255, 255);
+	hpText.Parent = barBack;
+	hum.HealthChanged:Connect(function(h)
+		local ratio = math.max(h / hum.MaxHealth, 0);
+		bar.Size = UDim2.new(ratio, 0, 1, 0);
+		bar.BackgroundColor3 = Color3.fromRGB(255 * (1 - ratio), 255 * ratio, 0);
+		hpText.Text = math.floor(h) .. " / " .. math.floor(hum.MaxHealth);
+	end);
+end
+HealthButton.MouseButton1Click:Connect(function()
+	healthVisible = not healthVisible;
+	HealthButton.Text = "Thanh máu:" .. ((healthVisible and "ON") or "OFF");
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if ((plr ~= LocalPlayer) and plr.Character) then
+			addHealthBar(plr.Character);
+		end
+	end
+end);
+Players.PlayerAdded:Connect(function(plr)
+	plr.CharacterAdded:Connect(function(char)
+		if healthVisible then
+			task.wait(1);
+			addHealthBar(char);
+		end
+	end);
+end);
+
+--== HitBox
+local function setHitBox(char,size)
+	local humroot = char:FindFirstChild("HumanoidRootPart");
+	if humroot then
+		humroot.Size = size;
+		humroot.Transparency = 0.7;
+		humroot.BrickColor = BrickColor.new("Really red");
+		humroot.Material = Enum.Material.Neon;
+		humroot.CanCollide = false;
+	end
+end
+HitBoxButton.MouseButton1Click:Connect(function()
+	hitBoxActive = not hitBoxActive;
+	HitBoxButton.Text = "HitBox: " .. ((hitBoxActive and "ON") or "OFF");
+	for _,plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character and hitBoxActive then
+			setHitBox(plr.Character,hitBoxSize);
+		elseif plr ~= LocalPlayer and plr.Character and not hitBoxActive then
+			local hrp = plr.Character:FindFirstChild("HumanoidRootPart");
+			if hrp then
+				hrp.Size = Vector3.new(2,2,1); -- reset mặc định
+				hrp.Transparency = 1;
+				hrp.Material = Enum.Material.Plastic;
+			end
+		end
+	end
+end);
+
+--== HitBox Input
+local HitBoxInput = Instance.new("TextBox");
+HitBoxInput.Size = UDim2.new(0, 110, 0, 25);
+HitBoxInput.Position = UDim2.new(0, 10, 0, 280);
+HitBoxInput.BackgroundColor3 = Color3.fromRGB(30, 30, 30);
+HitBoxInput.Text = "7"; -- mặc định
+HitBoxInput.TextSize = 12;
+HitBoxInput.Font = Enum.Font.Gotham;
+HitBoxInput.TextColor3 = Color3.fromRGB(255, 255, 255);
+HitBoxInput.ClearTextOnFocus = false;
+HitBoxInput.Parent = MainFrame;
+Instance.new("UICorner", HitBoxInput).CornerRadius = UDim.new(0, 5);
+
+HitBoxInput.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		local num = tonumber(HitBoxInput.Text);
+		if num and num > 0 then
+			hitBoxSize = Vector3.new(num,num,num);
+			if hitBoxActive then
+				for _,plr in ipairs(Players:GetPlayers()) do
+					if plr ~= LocalPlayer and plr.Character then
+						setHitBox(plr.Character, hitBoxSize);
+					end
+				end
+			end
+		else
+			HitBoxInput.Text = tostring(hitBoxSize.X);
+		end
+	end
+end);
+
+--== Auto Attack
+AutoAttackButton.MouseButton1Click:Connect(function()
+	autoAttack = not autoAttack
+	AutoAttackButton.Text = "Auto Attack: " .. ((autoAttack and "ON") or "OFF")
+end)
+task.spawn(function()
+	while true do
+		if autoAttack and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+			local myHRP = LocalPlayer.Character.HumanoidRootPart
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+					local targetHRP = plr.Character.HumanoidRootPart
+					local distance = (myHRP.Position - targetHRP.Position).Magnitude
+					if distance <= hitBoxSize.X then
+						VirtualUser:ClickButton1(Vector2.new()) -- auto đánh
+					end
+				end
+			end
+		end
+		task.wait(0.1)
+	end
+end)
+
+--== Auto Băng Gạc
+AutoBandageButton.MouseButton1Click:Connect(function()
+	autoBandage = not autoBandage
+	AutoBandageButton.Text = "Auto Băng Gạc: " .. ((autoBandage and "ON") or "OFF")
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if autoBandage and LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+			local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid.Health <= humanoid.MaxHealth * 0.5 then
+				local backpack = LocalPlayer:FindFirstChild("Backpack")
+				if backpack then
+					local bandageItem = backpack:FindFirstChild(bandageName)
+					if bandageItem and bandageItem:IsA("Tool") then
+						humanoid:EquipTool(bandageItem)
+						bandageItem:Activate()
+					end
+				end
+			end
+		end
+	end
+end)
+
+--== Toggle menu
+local menuVisible = false;
+ToggleButton.MouseButton1Click:Connect(function()
+	menuVisible = not menuVisible;
+	if menuVisible then
+		MainFrame.Visible = true;
+		TweenService:Create(MainFrame, TweenInfo.new(0.3), {Position=UDim2.new(1, -150, 0.3, 0)}):Play();
+	else
+		local tween = TweenService:Create(MainFrame, TweenInfo.new(0.3), {Position=UDim2.new(1, 150, 0.3, 0)});
+		tween:Play();
+		tween.Completed:Connect(function()
+			MainFrame.Visible = false;
+		end);
+	end
+end);
